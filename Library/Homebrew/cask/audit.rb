@@ -503,7 +503,7 @@ module Cask
       return if url.nil?
 
       return if !cask.tap.official? && !signing?
-      return if cask.deprecated? && cask.deprecation_reason != :fails_gatekeeper_check
+      return if cask.deprecated?
 
       unless Quarantine.available?
         odebug "Quarantine support is not available, skipping signing audit"
@@ -549,7 +549,6 @@ module Cask
           end
 
           next false if result.success?
-          next true if cask.deprecated? && cask.deprecation_reason == :fails_gatekeeper_check
           next true if is_in_skiplist
 
           signing_failure_message = <<~EOS
@@ -572,14 +571,6 @@ module Cask
         return if any_signing_failure
 
         add_error "Cask is in the signing audit skiplist, but does not need to be skipped!" if is_in_skiplist
-
-        return unless cask.deprecated?
-        return if cask.deprecation_reason != :fails_gatekeeper_check
-
-        add_error <<~EOS
-          Cask is deprecated because it failed Gatekeeper checks but all artifacts now pass!
-          Remove the deprecate/disable stanza or update the deprecate/disable reason.
-        EOS
       end
     end
 

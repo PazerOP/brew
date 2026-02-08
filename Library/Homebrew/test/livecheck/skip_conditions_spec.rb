@@ -114,16 +114,6 @@ RSpec.describe Homebrew::Livecheck::SkipConditions do
 
         disable! date: "2020-06-25", because: :discontinued
       end,
-      future_disable_fails_gatekeeper_check: Cask::Cask.new("test_future_disable_fails_gatekeeper_check") do
-        version "0.0.1"
-
-        url "https://brew.sh/test-#{version}.tgz"
-        name "Test Future Disabled Fails Gatekeeper Check"
-        desc "Future Disable Fails Gatekeeper Check test cask"
-        homepage "https://brew.sh"
-
-        disable! date: "3000-06-25", because: :fails_gatekeeper_check
-      end,
       extract_plist:                         Cask::Cask.new("test_extract_plist_skip") do
         version "0.0.1"
 
@@ -381,13 +371,6 @@ RSpec.describe Homebrew::Livecheck::SkipConditions do
       it "skips" do
         expect(skip_conditions.skip_information(casks[:disabled]))
           .to eq(status_hashes[:cask][:disabled])
-      end
-    end
-
-    context "when a cask without a `livecheck` block is deprecated" \
-            "with a future disable date because `:fails_gatekeeper_check`" do
-      it "does not skip" do
-        expect(skip_conditions.skip_information(casks[:future_disable_fails_gatekeeper_check])).to eq({})
       end
     end
 

@@ -257,6 +257,38 @@ RSpec.describe Cask::Installer, :cask do
       expect(caffeine).not_to be_installed
       expect(caffeine.config.appdir.join("Caffeine.app")).not_to be_a_symlink
     end
+
+    describe "post-install hook" do
+      let(:hook_dir) { mktmpdir }
+      let(:hook_path) { hook_dir/"post-install" }
+      let(:hook_log) { hook_dir/"hook.log" }
+
+      before do
+        hook_path.write <<~SH
+          #!/bin/bash
+          echo "$@" > "#{hook_log}"
+        SH
+        FileUtils.chmod "+x", hook_path
+      end
+
+      it "runs the hook from HOMEBREW_POST_INSTALL_HOOK when set" do
+        caffeine = Cask::CaskLoader.load(cask_path("local-caffeine"))
+
+        ENV["HOMEBREW_POST_INSTALL_HOOK"] = hook_path.to_s
+        described_class.new(caffeine).install
+
+        expect(hook_log).to exist
+        log_content = hook_log.read.strip
+        expect(log_content).to start_with("local-caffeine")
+      end
+
+      it "does not fail when no hook is present" do
+        caffeine = Cask::CaskLoader.load(cask_path("local-caffeine"))
+
+        ENV.delete("HOMEBREW_POST_INSTALL_HOOK")
+        expect { described_class.new(caffeine).install }.not_to raise_error
+      end
+    end
   end
 
   describe "uninstall" do

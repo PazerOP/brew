@@ -458,6 +458,12 @@ module Homebrew
         description:  "If set, `brew install` <formula> will use this URL to download PyPI package resources.",
         default_text: "`https://pypi.org/simple`.",
       },
+      HOMEBREW_POST_INSTALL_HOOK:                {
+        description: "If set, execute this script after a successful cask installation. " \
+                     "The hook receives the cask name as the first argument and installed app paths " \
+                     "as subsequent arguments. " \
+                     "If not set, Homebrew will look for a hook at `~/.homebrew/hooks/post-install`.",
+      },
       HOMEBREW_PRY:                              {
         description: "If set, use Pry for the `brew irb` command.",
         boolean:     true,

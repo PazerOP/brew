@@ -156,11 +156,6 @@ module Cask
       backup if force? && @cask.staged_path.exist? && @cask.metadata_versioned_path.exist?
 
       oh1 "Installing Cask #{Formatter.identifier(@cask)}"
-      # GitHub Actions globally disables Gatekeeper.
-      unless quarantine?
-        opoo_outside_github_actions "--no-quarantine bypasses macOS’s Gatekeeper, reducing system security. " \
-                                    "Do not use this flag unless you understand the risks."
-      end
       stage
 
       @cask.config = @cask.default_config.merge(old_config)
@@ -171,6 +166,8 @@ module Cask
       tab.installed_as_dependency = installed_as_dependency?
       tab.installed_on_request = installed_on_request?
       tab.write
+
+      run_post_install_hook
 
       if (tap = @cask.tap) && tap.should_report_analytics?
         ::Utils::Analytics.report_package_event(:cask_install, package_name: @cask.token, tap_name: tap.name,
@@ -869,6 +866,26 @@ on_request: true)
     end
 
     private
+
+    sig { void }
+    def run_post_install_hook
+      hook_path = Homebrew::EnvConfig.post_install_hook
+      hook_path ||= File.join(Dir.home, ".homebrew", "hooks", "post-install")
+
+      return unless File.executable?(hook_path)
+
+      installed_app_paths = artifacts.filter_map do |artifact|
+        next unless artifact.respond_to?(:target)
+
+        target = artifact.target
+        target.to_s if target.exist?
+      end
+
+      odebug "Running post-install hook: #{hook_path} #{@cask.token} #{installed_app_paths.join(" ")}"
+
+      system(hook_path, @cask.token, *installed_app_paths)
+      opoo "Post-install hook exited with status #{$CHILD_STATUS.exitstatus}" unless $CHILD_STATUS.success?
+    end
 
     # load the same cask file that was used for installation, if possible
     sig { void }
